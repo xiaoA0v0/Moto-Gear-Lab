@@ -2,9 +2,12 @@
 
 > 纯前端摩托车齿比改装 · 换挡转速落差 · 理论极速与 TFT 模拟弹射推演实验室
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-fb923c.svg)](https://xiaoa0v0.github.io/Moto-Gear-Lab/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
 [![HTML5 Canvas](https://img.shields.io/badge/Stack-HTML5%20Canvas%20%7C%20Vanilla%20JS-f43f5e.svg)](#)
 [![Zero Dependency](https://img.shields.io/badge/Dependencies-Zero-34d399.svg)](#)
+
+**在线体验**：https://xiaoa0v0.github.io/Moto-Gear-Lab/
 
 **Moto-Gear-Lab** 是一个单文件、零依赖的摩托车传动物理计算与交互式可视化工具。改大飞还是改小飞？换宽胎对表显与终传有什么影响？升挡后会掉出动力甜区吗？打开浏览器拖动滑块，1–6 挡锯齿曲线、推力变化与全油门 TFT 模拟弹射一目了然。
 
@@ -30,13 +33,14 @@
 
 ## 快速使用
 
-### 方式一：本地直接打开
+### 方式一：在线直接体验（GitHub Pages）
+无需下载，手机或电脑浏览器直接打开即可使用：
+- https://xiaoa0v0.github.io/Moto-Gear-Lab/
+
+### 方式二：本地离线打开
 无需 Node.js、无需构建工具、无需联网：
 1. 下载本仓库或单独保存 [`index.html`](index.html)。
 2. 使用任意现代浏览器（Chrome / Edge / Safari / Firefox）双击打开即可运行。
-
-### 方式二：GitHub Pages 在线预览
-在仓库的 **Settings → Pages** 中将 Source 设为 `Deploy from a branch`，分支选择 `main` / `/(root)`，保存后即可通过 `https://xiaoA0v0.github.io/Moto-Gear-Lab/` 在手机或电脑上随时打开。
 
 ---
 
