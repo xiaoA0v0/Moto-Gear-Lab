@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moto-Gear-Lab | 摩托车齿比 · 换挡转速落差 · 极速推演可视化实验室</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: #0e1320;
+      --card: #141b2d;
+      --card-hover: #1a243b;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.42);
+      --text: #f8fafc;
+      --sub: #94a3b8;
+      --muted: #64748b;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --red: #f43f5e;
+      --violet: #a78bfa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 18% 0%, #131c35 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 19, 32, 0.86);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f43f5e, #fb923c);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.35);
+    }
+
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 12px; color: var(--sub); margin-top: 2px; }
+
+    .header-kpis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .kpi-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-pill strong { color: var(--text); font-weight: 600; margin-left: 4px; }
+    .kpi-pill strong.up { color: var(--emerald); }
+    .kpi-pill strong.down { color: var(--orange); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(330px, 420px);
+      gap: 18px;
+      padding: 18px 22px 24px;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.32);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: rgba(7, 9, 15, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.25));
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover { border-color: var(--border-hi); color: var(--text); }
+    .btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #f43f5e, #ea580c);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(244, 63, 94, 0.32);
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+
+    .stage-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      min-height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #10192d 0%, #060911 100%);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    #mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hover-readout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(7, 10, 18, 0.8);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hover-readout strong { color: var(--text); }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      text-align: right;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      background: rgba(7, 10, 18, 0.55);
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+
+    .gear-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .delta-pos { color: var(--emerald); font-weight: 600; }
+    .delta-neg { color: var(--orange); font-weight: 600; }
+    .delta-zero { color: var(--muted); }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .card-head small {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.16s ease;
+    }
+
+    .preset-btn:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+    .preset-btn.active {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.65);
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.14);
+    }
+
+    .preset-btn .title { display: block; font-size: 12.5px; font-weight: 600; }
+    .preset-btn .meta { display: block; font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+    .slider-group { display: flex; flex-direction: column; gap: 6px; }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-top strong { color: var(--text); font-weight: 600; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #090d16;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.16); }
+
+    .tire-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label { font-size: 11px; color: var(--sub); }
+
+    select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    select:focus { border-color: var(--border-hi); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .stat-box .k { font-size: 11px; color: var(--sub); }
+    .stat-box .v {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-box .s { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .verdict {
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 10px 16px 18px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-mark">MG</div>
+      <div>
+        <h1>Moto-Gear-Lab</h1>
+        <p>摩托车齿比改装 · 换挡转速落差 · 理论极速与 0–200 弹射推演实验室</p>
+      </div>
+    </div>
+    <div class="header-kpis">
+      <div class="kpi-pill">终传比:<strong id="hdrFinalRatio">2.813</strong></div>
+      <div class="kpi-pill">轮上推力变化:<strong id="hdrTorqueDelta">0.0%</strong></div>
+      <div class="kpi-pill">6 挡断油理论极速:<strong id="hdrTopSpeed">238 km/h</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="left-col">
+      <section class="panel">
+        <div class="toolbar">
+          <div class="tabs">
+            <button class="tab-btn active" id="tabChart">齿比锯齿曲线</button>
+            <button class="tab-btn" id="tabDyno">TFT 模拟弹射拉表</button>
+          </div>
+          <div class="action-row">
+            <button class="btn active" id="btnCompare">原厂虚线对比</button>
+            <button class="btn" id="btnUnit">单位: km/h</button>
+            <button class="btn primary" id="btnLaunch">全油门弹射模拟</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <canvas id="mainCanvas"></canvas>
+        </div>
+
+        <div class="hover-readout" id="hoverReadout">
+          <span>在图表上移动鼠标可查看任意车速下的各挡转速、换挡落差与动力甜区位置</span>
+          <strong id="tireCircInfo">后轮周长: 1978 mm</strong>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="card-head">
+          <span>1–6 挡极速、巡航转速与升挡落差速查表</span>
+          <small>含与原厂设定对比</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>挡位</th>
+                <th>变速箱齿比</th>
+                <th>总减速比</th>
+                <th>断油极速</th>
+                <th>较原厂差值</th>
+                <th>升挡后转速</th>
+                <th>100 km/h 转速</th>
+              </tr>
+            </thead>
+            <tbody id="gearTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head">
+          <span>热门车型预设</span>
+          <small>一键载入原厂基准齿比</small>
+        </div>
+        <div class="preset-grid" id="presetGrid">
+          <button class="preset-btn active" data-bike="sai600">
+            <span class="title">钱江 赛600</span>
+            <span class="meta">600cc 四缸 · 16T/45T</span>
+          </button>
+          <button class="preset-btn" data-bike="cf450sr">
+            <span class="title">春风 450SR</span>
+            <span class="meta">450cc 双缸 · 14T/41T</span>
+          </button>
+          <button class="preset-btn" data-bike="zx4rr">
+            <span class="title">川崎 ZX-4RR</span>
+            <span class="meta">400cc 高转四缸 · 14T/48T</span>
+          </button>
+          <button class="preset-btn" data-bike="s1000rr">
+            <span class="title">宝马 S1000RR</span>
+            <span class="meta">999cc 公升四缸 · 17T/45T</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>改装收益实时评估</span>
+          <small>相对当前车型原厂设定</small>
+        </div>
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="k">推演 0–100 km/h</div>
+            <div class="v" id="stat0100">3.82 s</div>
+            <div class="s" id="stat0100Sub">换挡次数: 1 次</div>
+          </div>
+          <div class="stat-box">
+            <div class="k">推演 0–200 km/h</div>
+            <div class="v" id="stat0200">13.4 s</div>
+            <div class="s" id="stat0200Sub">风阻受限极速估算</div>
+          </div>
+          <div class="stat-box">
+            <div class="k">120 km/h 6挡巡航</div>
+            <div class="v" id="statCruise">6150 RPM</div>
+            <div class="s" id="statCruiseDelta">与原厂一致</div>
+          </div>
+          <div class="stat-box">
+            <div class="k">1→2 挡换挡落差</div>
+            <div class="v" id="statDrop12">-3210 RPM</div>
+            <div class="s" id="statDropZone">落入发力区间</div>
+          </div>
+        </div>
+        <div class="verdict" id="tuningVerdict">
+          当前保持原厂大小飞设定，加速响应与高速巡航震动处于平衡状态。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>大小飞（前后链轮）与动力改装</span>
+          <button class="btn" id="btnResetStock" style="padding:3px 9px;font-size:11px;">恢复原厂</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-top">
+            <span>前链轮（小飞）</span>
+            <strong id="lblFront">16 T（原厂 16T）</strong>
+          </div>
+          <input type="range" id="rngFront" min="13" max="19" step="1" value="16" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-top">
+            <span>后链轮（大飞）</span>
+            <strong id="lblRear">45 T（原厂 45T）</strong>
+          </div>
+          <input type="range" id="rngRear" min="36" max="56" step="1" value="45" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-top">
+            <span>发动机断油红线 (RPM)</span>
+            <strong id="lblRedline">12000 RPM</strong>
+          </div>
+          <input type="range" id="rngRedline" min="8500" max="17000" step="250" value="12000" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-top">
+            <span>发动机轮上功率（用于加速推演）</span>
+            <strong id="lblPower">88 PS</strong>
+          </div>
+          <input type="range" id="rngPower" min="35" max="215" step="2" value="88" />
+        </div>
+
+        <div class="tire-row">
+          <div class="field">
+            <label for="selTireW">后胎宽 (mm)</label>
+            <select id="selTireW">
+              <option value="140">140</option>
+              <option value="150">150</option>
+              <option value="160">160</option>
+              <option value="180" selected>180</option>
+              <option value="190">190</option>
+              <option value="200">200</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="selTireA">扁平比 (%)</label>
+            <select id="selTireA">
+              <option value="50">50</option>
+              <option value="55" selected>55</option>
+              <option value="60">60</option>
+              <option value="65">65</option>
+              <option value="70">70</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="selRim">轮毂 (寸)</label>
+            <select id="selRim">
+              <option value="16">16"</option>
+              <option value="17" selected>17"</option>
+              <option value="18">18"</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Moto-Gear-Lab · 纯前端 HTML5 Canvas 摩托车传动物理计算与模拟仪表 · 理论计算供改装参考，请遵守交通法规安全骑行
+  </footer>
+
+  <script>
+    (function () {
+      const GEAR_COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#fb923c", "#f43f5e", "#a78bfa"];
+
+      // Reference motorcycle drivetrain presets (primary ratio, 6-speed gearbox ratios, sprockets, tire, powerband)
+      const BIKES = {
+        sai600: {
+          name: "钱江 赛600",
+          primary: 2.095,
+          gears: [2.846, 1.947, 1.556, 1.333, 1.190, 1.083],
+          front: 16,
+          rear: 45,
+          tireW: 180,
+          tireA: 55,
+          rim: 17,
+          redline: 12000,
+          bandMin: 8000,
+          bandMax: 11500,
+          powerPs: 88,
+          massKg: 213,
+          cdA: 0.34
+        },
+        cf450sr: {
+          name: "春风 450SR",
+          primary: 2.265,
+          gears: [2.923, 2.056, 1.619, 1.333, 1.154, 1.037],
+          front: 14,
+          rear: 41,
+          tireW: 150,
+          tireA: 60,
+          rim: 17,
+          redline: 11250,
+          bandMin: 6800,
+          bandMax: 10200,
+          powerPs: 50,
+          massKg: 179,
+          cdA: 0.32
+        },
+        zx4rr: {
+          name: "川崎 ZX-4RR",
+          primary: 2.029,
+          gears: [2.929, 2.056, 1.619, 1.333, 1.154, 1.037],
+          front: 14,
+          rear: 48,
+          tireW: 160,
+          tireA: 60,
+          rim: 17,
+          redline: 16000,
+          bandMin: 11000,
+          bandMax: 15200,
+          powerPs: 77,
+          massKg: 189,
+          cdA: 0.31
+        },
+        s1000rr: {
+          name: "宝马 S1000RR",
+          primary: 1.652,
+          gears: [2.647, 2.091, 1.727, 1.500, 1.360, 1.261],
+          front: 17,
+          rear: 45,
+          tireW: 190,
+          tireA: 55,
+          rim: 17,
+          redline: 14600,
+          bandMin: 9500,
+          bandMax: 13800,
+          powerPs: 205,
+          massKg: 197,
+          cdA: 0.30
+        }
+      };
+
+      const state = {
+        bikeKey: "sai600",
+        front: 16,
+        rear: 45,
+        tireW: 180,
+        tireA: 55,
+        rim: 17,
+        redline: 12000,
+        powerPs: 88,
+        showCompare: true,
+        useMph: false,
+        view: "chart", // "chart" | "dyno"
+        hoverX: null,
+        hoverY: null
+      };
+
+      // Live WOT simulation state
+      const sim = {
+        running: false,
+        t: 0,
+        speedKmh: 0,
+        gear: 1,
+        rpm: 1600,
+        shiftingTimer: 0,
+        shiftFlash: 0,
+        t100: null,
+        t200: null,
+        trail: []
+      };
+
+      const canvas = document.getElementById("mainCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 900;
+      const H = 530;
+
+      const el = {
+        tabChart: document.getElementById("tabChart"),
+        tabDyno: document.getElementById("tabDyno"),
+        btnCompare: document.getElementById("btnCompare"),
+        btnUnit: document.getElementById("btnUnit"),
+        btnLaunch: document.getElementById("btnLaunch"),
+        btnResetStock: document.getElementById("btnResetStock"),
+        rngFront: document.getElementById("rngFront"),
+        rngRear: document.getElementById("rngRear"),
+        rngRedline: document.getElementById("rngRedline"),
+        rngPower: document.getElementById("rngPower"),
+        lblFront: document.getElementById("lblFront"),
+        lblRear: document.getElementById("lblRear"),
+        lblRedline: document.getElementById("lblRedline"),
+        lblPower: document.getElementById("lblPower"),
+        selTireW: document.getElementById("selTireW"),
+        selTireA: document.getElementById("selTireA"),
+        selRim: document.getElementById("selRim"),
+        hdrFinalRatio: document.getElementById("hdrFinalRatio"),
+        hdrTorqueDelta: document.getElementById("hdrTorqueDelta"),
+        hdrTopSpeed: document.getElementById("hdrTopSpeed"),
+        hoverReadout: document.getElementById("hoverReadout"),
+        tireCircInfo: document.getElementById("tireCircInfo"),
+        gearTableBody: document.getElementById("gearTableBody"),
+        stat0100: document.getElementById("stat0100"),
+        stat0100Sub: document.getElementById("stat0100Sub"),
+        stat0200: document.getElementById("stat0200"),
+        stat0200Sub: document.getElementById("stat0200Sub"),
+        statCruise: document.getElementById("statCruise"),
+        statCruiseDelta: document.getElementById("statCruiseDelta"),
+        statDrop12: document.getElementById("statDrop12"),
+        statDropZone: document.getElementById("statDropZone"),
+        tuningVerdict: document.getElementById("tuningVerdict")
+      };
+
+      function tireCircumferenceM(w, aspect, rimInch) {
+        const sidewallMm = w * (aspect / 100);
+        const diameterMm = rimInch * 25.4 + 2 * sidewallMm;
+        return (Math.PI * diameterMm) / 1000;
+      }
+
+      function speedAtRpm(rpm, primary, gearRatio, finalRatio, circM) {
+        const wheelRpm = rpm / (primary * gearRatio * finalRatio);
+        return (wheelRpm * circM * 60) / 1000; // km/h
+      }
+
+      function rpmAtSpeed(kmh, primary, gearRatio, finalRatio, circM) {
+        const wheelRpm = (kmh * 1000) / (60 * circM);
+        return wheelRpm * primary * gearRatio * finalRatio;
+      }
+
+      function fmtSpeed(kmh) {
+        if (state.useMph) return `${(kmh * 0.621371).toFixed(1)} mph`;
+        return `${kmh.toFixed(1)} km/h`;
+      }
+
+      function getCurrentModel() {
+        const bike = BIKES[state.bikeKey];
+        const finalRatio = state.rear / state.front;
+        const stockFinal = bike.rear / bike.front;
+        const circM = tireCircumferenceM(state.tireW, state.tireA, state.rim);
+        const stockCircM = tireCircumferenceM(bike.tireW, bike.tireA, bike.rim);
+        // Effective wheel thrust multiplier relative to stock
+        const effRatio = (finalRatio / circM) / (stockFinal / stockCircM);
+        return { bike, finalRatio, stockFinal, circM, stockCircM, effRatio };
+      }
+
+      // Simple longitudinal physics simulation for 0-100 & 0-200 km/h estimates
+      function runAccelEstimate(m) {
+        const riderMass = 72;
+        const totalMass = m.bike.massKg + riderMass;
+        const maxWatts = state.powerPs * 735.5 * 0.88; // rear-wheel usable power
+        const redline = state.redline;
+        const shiftRpm = redline * 0.965;
+        const g = 9.81;
+        const maxGripForce = totalMass * g * 1.05; // wheelie / tire traction cap
+        const rho = 1.225;
+        const crr = 0.014;
+
+        let v = 0; // m/s
+        let t = 0;
+        let gear = 1;
+        let shiftWait = 0;
+        let shiftsTo100 = 0;
+        let t100 = null;
+        let t200 = null;
+        let maxV = 0;
+        const dt = 0.02;
+
+        for (let step = 0; step < 2000; step++) {
+          t += dt;
+          if (shiftWait > 0) {
+            shiftWait -= dt;
+          } else {
+            const kmh = v * 3.6;
+            let rpm = Math.max(3500, rpmAtSpeed(kmh, m.bike.primary, m.bike.gears[gear - 1], m.finalRatio, m.circM));
+            if (rpm >= shiftRpm && gear < m.bike.gears.length) {
+              gear++;
+              if (t100 === null) shiftsTo100++;
+              shiftWait = 0.14;
+              continue;
+            }
+            if (rpm >= redline) {
+              // Hitting rev limiter in top gear
+              maxV = Math.max(maxV, kmh);
+              break;
+            }
+            // Normalized torque curve peaking in powerband
+            const norm = rpm / redline;
+            const powerCurve = Math.max(0.28, Math.min(1.0, 0.35 + 0.92 * Math.sin(Math.min(1, norm * 1.06) * Math.PI * 0.62)));
+            const wheelWatts = maxWatts * powerCurve;
+            const rawForce = v < 4 ? maxGripForce * 0.88 : Math.min(maxGripForce, wheelWatts / Math.max(1, v));
+            // Ratio gain helps low-speed thrust below traction limit
+            const thrust = Math.min(maxGripForce, rawForce * (v < 28 ? Math.pow(m.effRatio, 0.35) : 1));
+            const drag = 0.5 * rho * m.bike.cdA * v * v + totalMass * g * crr;
+            const acc = (thrust - drag) / totalMass;
+            if (acc <= 0.02 && v > 25) {
+              maxV = Math.max(maxV, v * 3.6);
+              break;
+            }
+            v = Math.max(0, v + acc * dt);
+          }
+
+          const kmhNow = v * 3.6;
+          maxV = Math.max(maxV, kmhNow);
+          if (t100 === null && kmhNow >= 100) t100 = t;
+          if (t200 === null && kmhNow >= 200) t200 = t;
+        }
+        return { t100, t200, shiftsTo100, aeroTopKmh: maxV };
+      }
+
+      function refreshUI() {
+        const m = getCurrentModel();
+        const bike = m.bike;
+
+        el.lblFront.textContent = `${state.front} T（原厂 ${bike.front}T）`;
+        el.lblRear.textContent = `${state.rear} T（原厂 ${bike.rear}T）`;
+        el.lblRedline.textContent = `${state.redline} RPM`;
+        el.lblPower.textContent = `${state.powerPs} PS`;
+        el.tireCircInfo.textContent = `后轮周长: ${Math.round(m.circM * 1000)} mm (${state.tireW}/${state.tireA}-${state.rim})`;
+
+        const torquePct = (m.effRatio - 1) * 100;
+        const topKmh = speedAtRpm(state.redline, bike.primary, bike.gears[5], m.finalRatio, m.circM);
+
+        el.hdrFinalRatio.textContent = m.finalRatio.toFixed(3);
+        el.hdrTorqueDelta.textContent = `${torquePct >= 0 ? "+" : ""}${torquePct.toFixed(1)}%`;
+        el.hdrTorqueDelta.className = torquePct > 0.5 ? "up" : torquePct < -0.5 ? "down" : "";
+        el.hdrTopSpeed.textContent = state.useMph
+          ? `${(topKmh * 0.621371).toFixed(0)} mph`
+          : `${topKmh.toFixed(0)} km/h`;
+
+        // Gear table
+        const rows = [];
+        for (let i = 0; i < bike.gears.length; i++) {
+          const g = bike.gears[i];
+          const totalRatio = bike.primary * g * m.finalRatio;
+          const vMax = speedAtRpm(state.redline, bike.primary, g, m.finalRatio, m.circM);
+          const vStock = speedAtRpm(bike.redline, bike.primary, g, m.stockFinal, m.stockCircM);
+          const dv = vMax - vStock;
+          const nextRpm = i < bike.gears.length - 1
+            ? Math.round(state.redline * (bike.gears[i + 1] / g))
+            : null;
+          const rpm100 = Math.round(rpmAtSpeed(100, bike.primary, g, m.finalRatio, m.circM));
+          const deltaCls = Math.abs(dv) < 0.4 ? "delta-zero" : dv > 0 ? "delta-pos" : "delta-neg";
+          const dvStr = state.useMph
+            ? `${dv >= 0 ? "+" : ""}${(dv * 0.621371).toFixed(1)} mph`
+            : `${dv >= 0 ? "+" : ""}${dv.toFixed(1)} km/h`;
+
+          rows.push(`<tr>
+            <td><span class="gear-dot" style="background:${GEAR_COLORS[i]}"></span>${i + 1} 挡</td>
+            <td>${g.toFixed(3)}</td>
+            <td>${totalRatio.toFixed(2)}</td>
+            <td><strong>${fmtSpeed(vMax)}</strong></td>
+            <td class="${deltaCls}">${dvStr}</td>
+            <td>${nextRpm ? `${nextRpm} RPM` : "—"}</td>
+            <td>${rpm100 <= state.redline ? `${rpm100} RPM` : "<span class='delta-neg'>超红线</span>"}</td>
+          </tr>`);
+        }
+        el.gearTableBody.innerHTML = rows.join("");
+
+        // Summary metrics
+        const est = runAccelEstimate(m);
+        el.stat0100.textContent = est.t100 ? `${est.t100.toFixed(2)} s` : "> 40 s";
+        el.stat0100Sub.textContent = `破百需换挡 ${est.shiftsTo100} 次`;
+        el.stat0200.textContent = est.t200 ? `${est.t200.toFixed(1)} s` : "未达 200";
+        el.stat0200Sub.textContent = `风阻受限极速约 ${Math.round(est.aeroTopKmh)} km/h`;
+
+        const cruiseRpm = Math.round(rpmAtSpeed(120, bike.primary, bike.gears[5], m.finalRatio, m.circM));
+        const stockCruiseRpm = Math.round(rpmAtSpeed(120, bike.primary, bike.gears[5], m.stockFinal, m.stockCircM));
+        const cruiseDiff = cruiseRpm - stockCruiseRpm;
+        el.statCruise.textContent = `${cruiseRpm} RPM`;
+        el.statCruiseDelta.textContent = Math.abs(cruiseDiff) < 15
+          ? "与原厂巡航转速一致"
+          : `较原厂 ${cruiseDiff > 0 ? "+" : ""}${cruiseDiff} RPM`;
+
+        const drop12 = Math.round(state.redline * (bike.gears[1] / bike.gears[0]) - state.redline);
+        const land12 = state.redline + drop12;
+        el.statDrop12.textContent = `${drop12} RPM`;
+        el.statDropZone.textContent = land12 >= bike.bandMin
+          ? `换2挡落点 ${land12} RPM（甜区内）`
+          : `换2挡落点 ${land12} RPM（略低）`;
+
+        if (torquePct > 4) {
+          el.tuningVerdict.textContent = `偏加速调校（轮上推力 +${torquePct.toFixed(1)}%）：山路出弯与前段爆发明显更猛，6 挡 120 km/h 巡航转速提高 ${cruiseDiff} RPM，适合跑山/赛道。`;
+        } else if (torquePct < -4) {
+          el.tuningVerdict.textContent = `偏巡航调校（轮上推力 ${torquePct.toFixed(1)}%）：高速巡航转速降低 ${Math.abs(cruiseDiff)} RPM 更省油降震，但低速出弯加速会偏温和，适合长途摩旅。`;
+        } else {
+          el.tuningVerdict.textContent = `均衡原厂取向（推力变化 ${torquePct >= 0 ? "+" : ""}${torquePct.toFixed(1)}%）：兼顾城市通勤低扭与高速巡航舒适性。`;
+        }
+      }
+
+      function drawSawtoothChart() {
+        const m = getCurrentModel();
+        const bike = m.bike;
+        const pad = { l: 68, r: 28, t: 32, b: 48 };
+        const plotW = W - pad.l - pad.r;
+        const plotH = H - pad.t - pad.b;
+
+        const topCurrent = speedAtRpm(state.redline, bike.primary, bike.gears[5], m.finalRatio, m.circM);
+        const topStock = speedAtRpm(bike.redline, bike.primary, bike.gears[5], m.stockFinal, m.stockCircM);
+        const maxSpeedKmh = Math.ceil(Math.max(topCurrent, topStock, 180) / 20) * 20 + 20;
+        const maxRpm = Math.ceil(Math.max(state.redline, bike.redline) / 2000) * 2000 + 1000;
+
+        const xOf = (kmh) => pad.l + (kmh / maxSpeedKmh) * plotW;
+        const yOf = (rpm) => pad.t + plotH - (rpm / maxRpm) * plotH;
+
+        // Powerband highlight band
+        const bandTop = yOf(Math.min(state.redline, bike.bandMax));
+        const bandBot = yOf(Math.min(state.redline, bike.bandMin));
+        if (bandBot > bandTop) {
+          ctx.fillStyle = "rgba(52, 211, 153, 0.07)";
+          ctx.fillRect(pad.l, bandTop, plotW, bandBot - bandTop);
+          ctx.fillStyle = "rgba(52, 211, 153, 0.55)";
+          ctx.font = "600 11px sans-serif";
+          ctx.fillText("发力甜区", pad.l + 8, bandTop + 14);
+        }
+
+        // Redline danger zone
+        const redY = yOf(state.redline);
+        ctx.fillStyle = "rgba(244, 63, 94, 0.1)";
+        ctx.fillRect(pad.l, pad.t, plotW, Math.max(0, redY - pad.t));
+
+        // Grid lines
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.lineWidth = 1;
+        ctx.font = "11px monospace";
+        ctx.fillStyle = "#94a3b8";
+
+        for (let r = 0; r <= maxRpm; r += 2000) {
+          const y = yOf(r);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(pad.l + plotW, y);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(`${r / 1000}k`, pad.l - 10, y + 4);
+        }
+
+        const speedStep = maxSpeedKmh > 280 ? 40 : 20;
+        for (let v = 0; v <= maxSpeedKmh; v += speedStep) {
+          const x = xOf(v);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.t);
+          ctx.lineTo(x, pad.t + plotH);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          const labelVal = state.useMph ? Math.round(v * 0.621371) : v;
+          ctx.fillText(`${labelVal}`, x, pad.t + plotH + 20);
+        }
+
+        // Axis titles
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 11.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.useMph ? "车速 (mph)" : "车速 (km/h)", pad.l + plotW / 2, H - 10);
+        ctx.save();
+        ctx.translate(18, pad.t + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("发动机转速 (RPM)", 0, 0);
+        ctx.restore();
+
+        // Redline dashed horizontal
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.78)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, redY);
+        ctx.lineTo(pad.l + plotW, redY);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#fb7185";
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`REDLINE ${state.redline} RPM`, pad.l + plotW - 6, redY - 6);
+
+        // Stock dashed comparison curves
+        if (state.showCompare) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < bike.gears.length; i++) {
+            const vEnd = speedAtRpm(bike.redline, bike.primary, bike.gears[i], m.stockFinal, m.stockCircM);
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.34)";
+            ctx.beginPath();
+            ctx.moveTo(xOf(0), yOf(0));
+            ctx.lineTo(xOf(vEnd), yOf(bike.redline));
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Current gear lines + sawtooth shift drop connectors
+        let prevEndX = null;
+        for (let i = 0; i < bike.gears.length; i++) {
+          const g = bike.gears[i];
+          const vEnd = speedAtRpm(state.redline, bike.primary, g, m.finalRatio, m.circM);
+          const xEnd = xOf(vEnd);
+          const yEnd = yOf(state.redline);
+
+          // Base gear line (faint from 0)
+          ctx.strokeStyle = GEAR_COLORS[i] + "44";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(xOf(0), yOf(0));
+          ctx.lineTo(xEnd, yEnd);
+          ctx.stroke();
+
+          // Active WOT segment from previous shift landing speed
+          const startKmh = i === 0 ? 0 : speedAtRpm(state.redline, bike.primary, bike.gears[i - 1], m.finalRatio, m.circM);
+          const startRpm = i === 0 ? 0 : rpmAtSpeed(startKmh, bike.primary, g, m.finalRatio, m.circM);
+
+          // Vertical shift drop dashed line
+          if (i > 0 && prevEndX !== null) {
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = "rgba(248, 250, 252, 0.45)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(prevEndX, yOf(state.redline));
+            ctx.lineTo(xOf(startKmh), yOf(startRpm));
+            ctx.stroke();
+            ctx.restore();
+
+            // Landing dot
+            ctx.fillStyle = GEAR_COLORS[i];
+            ctx.beginPath();
+            ctx.arc(xOf(startKmh), yOf(startRpm), 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Active pull bold glowing line
+          ctx.strokeStyle = GEAR_COLORS[i];
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(xOf(startKmh), yOf(startRpm));
+          ctx.lineTo(xEnd, yEnd);
+          ctx.stroke();
+
+          // Redline peak dot & gear label
+          ctx.fillStyle = GEAR_COLORS[i];
+          ctx.beginPath();
+          ctx.arc(xEnd, yEnd, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = "700 11.5px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`G${i + 1}`, xEnd, yEnd - 10);
+
+          prevEndX = xEnd;
+        }
+
+        // Hover crosshair
+        if (state.hoverX !== null && state.hoverX >= pad.l && state.hoverX <= pad.l + plotW) {
+          const kmh = ((state.hoverX - pad.l) / plotW) * maxSpeedKmh;
+          ctx.save();
+          ctx.setLineDash([3, 4]);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(state.hoverX, pad.t);
+          ctx.lineTo(state.hoverX, pad.t + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          const hits = [];
+          for (let i = 0; i < bike.gears.length; i++) {
+            const r = rpmAtSpeed(kmh, bike.primary, bike.gears[i], m.finalRatio, m.circM);
+            if (r >= 1000 && r <= state.redline) {
+              const py = yOf(r);
+              ctx.fillStyle = "#fff";
+              ctx.beginPath();
+              ctx.arc(state.hoverX, py, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = GEAR_COLORS[i];
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              hits.push(`${i + 1}挡 ${Math.round(r)} RPM`);
+            }
+          }
+          el.hoverReadout.firstElementChild.textContent = hits.length
+            ? `车速 ${fmtSpeed(kmh)} → ${hits.join(" · ")}`
+            : `车速 ${fmtSpeed(kmh)}（超出当前最大断油极速）`;
+        }
+        ctx.textAlign = "left";
+      }
+
+      function drawTftDyno() {
+        const m = getCurrentModel();
+        const bike = m.bike;
+        const cx = W * 0.37;
+        const cy = H * 0.56;
+        const radius = 185;
+
+        // Subtle TFT panel frame
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(24, 24, W - 48, H - 48);
+
+        // Shift light LED bar at top
+        const ledCount = 10;
+        const ledW = 36;
+        const ledGap = 10;
+        const totalLedW = ledCount * ledW + (ledCount - 1) * ledGap;
+        const ledStartX = (W - totalLedW) / 2;
+        const rpmRatio = Math.max(0, Math.min(1, sim.rpm / state.redline));
+        for (let i = 0; i < ledCount; i++) {
+          const thresh = 0.68 + (i / ledCount) * 0.3;
+          const lit = rpmRatio >= thresh;
+          const color = i < 4 ? "#34d399" : i < 7 ? "#fbbf24" : "#f43f5e";
+          ctx.fillStyle = lit ? color : "rgba(148, 163, 184, 0.14)";
+          ctx.fillRect(ledStartX + i * (ledW + ledGap), 44, ledW, 10);
+          if (lit) {
+            ctx.fillStyle = color + "44";
+            ctx.fillRect(ledStartX + i * (ledW + ledGap) - 2, 42, ledW + 4, 14);
+          }
+        }
+
+        // Tachometer arc (140 deg to 400 deg)
+        const startA = Math.PI * 0.78;
+        const endA = Math.PI * 2.22;
+        const spanA = endA - startA;
+
+        // Background track
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        ctx.lineWidth = 22;
+        ctx.lineCap = "butt";
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startA, endA);
+        ctx.stroke();
+
+        // Redline arc segment
+        const redStartA = startA + spanA * 0.85;
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.38)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, redStartA, endA);
+        ctx.stroke();
+
+        // Active RPM sweep
+        const activeEndA = startA + spanA * rpmRatio;
+        const sweepColor = rpmRatio > 0.88 ? "#f43f5e" : rpmRatio > 0.68 ? "#fb923c" : "#38bdf8";
+        ctx.strokeStyle = sweepColor;
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startA, activeEndA);
+        ctx.stroke();
+
+        // Ticks
+        const ticks = Math.floor(state.redline / 1000);
+        for (let k = 0; k <= ticks; k++) {
+          const frac = (k * 1000) / state.redline;
+          const ang = startA + spanA * frac;
+          const x1 = cx + Math.cos(ang) * (radius - 16);
+          const y1 = cy + Math.sin(ang) * (radius - 16);
+          const x2 = cx + Math.cos(ang) * (radius + 14);
+          const y2 = cy + Math.sin(ang) * (radius + 14);
+          ctx.strokeStyle = frac > 0.85 ? "#fb7185" : "#cbd5e1";
+          ctx.lineWidth = k % 2 === 0 ? 2.2 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          if (k % 2 === 0 || k === ticks) {
+            const lx = cx + Math.cos(ang) * (radius - 34);
+            const ly = cy + Math.sin(ang) * (radius - 34);
+            ctx.fillStyle = frac > 0.85 ? "#fb7185" : "#94a3b8";
+            ctx.font = "700 12px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(`${k}`, lx, ly + 4);
+          }
+        }
+
+        // Center speed readout
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 66px monospace";
+        const dispSpeed = state.useMph ? Math.round(sim.speedKmh * 0.621371) : Math.round(sim.speedKmh);
+        ctx.fillText(`${dispSpeed}`, cx, cy + 12);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 14px sans-serif";
+        ctx.fillText(state.useMph ? "MPH" : "KM/H", cx, cy + 38);
+
+        ctx.fillStyle = sweepColor;
+        ctx.font = "700 18px monospace";
+        ctx.fillText(`${Math.round(sim.rpm)} RPM`, cx, cy + 78);
+
+        // Right side TFT telemetry block
+        const rx = W * 0.67;
+        ctx.textAlign = "left";
+
+        // Giant Gear indicator box
+        ctx.fillStyle = "rgba(20, 27, 45, 0.9)";
+        ctx.fillRect(rx, 102, 230, 128);
+        ctx.strokeStyle = GEAR_COLORS[sim.gear - 1];
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(rx, 102, 230, 128);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 12px sans-serif";
+        ctx.fillText("CURRENT GEAR", rx + 16, 126);
+
+        ctx.fillStyle = GEAR_COLORS[sim.gear - 1];
+        ctx.font = "800 72px monospace";
+        ctx.fillText(`${sim.gear}`, rx + 24, 206);
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 13px monospace";
+        ctx.fillText(`${bike.name}`, rx + 102, 160);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`${state.front}T / ${state.rear}T`, rx + 102, 184);
+        ctx.fillText(`T = ${sim.t.toFixed(2)} s`, rx + 102, 208);
+
+        // Split times box
+        ctx.fillStyle = "rgba(20, 27, 45, 0.85)";
+        ctx.fillRect(rx, 250, 230, 118);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(rx, 250, 230, 118);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 12px sans-serif";
+        ctx.fillText("0 → 100 km/h", rx + 16, 286);
+        ctx.fillStyle = sim.t100 ? "#34d399" : "#64748b";
+        ctx.font = "700 20px monospace";
+        ctx.fillText(sim.t100 ? `${sim.t100.toFixed(2)} s` : "—", rx + 122, 288);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 12px sans-serif";
+        ctx.fillText("0 → 200 km/h", rx + 16, 336);
+        ctx.fillStyle = sim.t200 ? "#38bdf8" : "#64748b";
+        ctx.font = "700 20px monospace";
+        ctx.fillText(sim.t200 ? `${sim.t200.toFixed(2)} s` : "—", rx + 122, 338);
+
+        // Mini live speed curve
+        ctx.fillStyle = "rgba(7, 10, 18, 0.78)";
+        ctx.fillRect(rx, 386, 230, 96);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        ctx.strokeRect(rx, 386, 230, 96);
+
+        if (sim.trail.length > 1) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const maxT = Math.max(12, sim.t);
+          for (let i = 0; i < sim.trail.length; i++) {
+            const pt = sim.trail[i];
+            const px = rx + 6 + (pt.t / maxT) * 218;
+            const py = 476 - Math.min(1, pt.v / 300) * 82;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 10.5px sans-serif";
+        ctx.fillText("实时车速曲线 (WOT)", rx + 10, 402);
+
+        if (!sim.running && sim.t === 0) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.9)";
+          ctx.font = "600 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("点击右上角「全油门弹射模拟」体验换挡拉表", cx, H - 46);
+          ctx.textAlign = "left";
+        }
+      }
+
+      function stepSim(dt) {
+        if (!sim.running) return;
+        const m = getCurrentModel();
+        const bike = m.bike;
+        const totalMass = bike.massKg + 72;
+        const maxWatts = state.powerPs * 735.5 * 0.88;
+        const maxGripForce = totalMass * 9.81 * 1.05;
+
+        sim.t += dt;
+        if (sim.shiftingTimer > 0) {
+          sim.shiftingTimer -= dt;
+          sim.rpm = Math.max(2500, rpmAtSpeed(sim.speedKmh, bike.primary, bike.gears[sim.gear - 1], m.finalRatio, m.circM));
+          return;
+        }
+
+        let v = sim.speedKmh / 3.6;
+        let rpm = Math.max(4200, rpmAtSpeed(sim.speedKmh, bike.primary, bike.gears[sim.gear - 1], m.finalRatio, m.circM));
+
+        if (rpm >= state.redline * 0.965 && sim.gear < bike.gears.length) {
+          sim.gear++;
+          sim.shiftingTimer = 0.14;
+          return;
+        }
+
+        if (rpm >= state.redline) {
+          sim.rpm = state.redline;
+          sim.running = false;
+          el.btnLaunch.textContent = "重新弹射模拟";
+          return;
+        }
+
+        const norm = rpm / state.redline;
+        const curve = Math.max(0.28, Math.min(1.0, 0.35 + 0.92 * Math.sin(Math.min(1, norm * 1.06) * Math.PI * 0.62)));
+        const wheelWatts = maxWatts * curve;
+        const rawForce = v < 4 ? maxGripForce * 0.88 : Math.min(maxGripForce, wheelWatts / Math.max(1, v));
+        const thrust = Math.min(maxGripForce, rawForce * (v < 28 ? Math.pow(m.effRatio, 0.35) : 1));
+        const drag = 0.5 * 1.225 * bike.cdA * v * v + totalMass * 9.81 * 0.014;
+        const acc = (thrust - drag) / totalMass;
+
+        if (acc <= 0.03 && sim.speedKmh > 120) {
+          sim.running = false;
+          el.btnLaunch.textContent = "重新弹射模拟";
+          return;
+        }
+
+        v = Math.max(0, v + acc * dt);
+        sim.speedKmh = v * 3.6;
+        sim.rpm = Math.min(state.redline, Math.max(4200, rpmAtSpeed(sim.speedKmh, bike.primary, bike.gears[sim.gear - 1], m.finalRatio, m.circM)));
+
+        if (sim.t100 === null && sim.speedKmh >= 100) sim.t100 = sim.t;
+        if (sim.t200 === null && sim.speedKmh >= 200) sim.t200 = sim.t;
+        if (sim.trail.length === 0 || sim.t - sim.trail[sim.trail.length - 1].t >= 0.12) {
+          sim.trail.push({ t: sim.t, v: sim.speedKmh });
+        }
+        if (sim.t > 24) {
+          sim.running = false;
+          el.btnLaunch.textContent = "重新弹射模拟";
+        }
+      }
+
+      function startLaunch() {
+        state.view = "dyno";
+        el.tabChart.classList.remove("active");
+        el.tabDyno.classList.add("active");
+        sim.running = true;
+        sim.t = 0;
+        sim.speedKmh = 0;
+        sim.gear = 1;
+        sim.rpm = 4800;
+        sim.shiftingTimer = 0;
+        sim.t100 = null;
+        sim.t200 = null;
+        sim.trail = [{ t: 0, v: 0 }];
+        el.btnLaunch.textContent = "弹射加速中…";
+      }
+
+      function loadBike(key) {
+        const b = BIKES[key];
+        if (!b) return;
+        state.bikeKey = key;
+        state.front = b.front;
+        state.rear = b.rear;
+        state.tireW = b.tireW;
+        state.tireA = b.tireA;
+        state.rim = b.rim;
+        state.redline = b.redline;
+        state.powerPs = b.powerPs;
+
+        el.rngFront.value = b.front;
+        el.rngRear.value = b.rear;
+        el.rngRedline.value = b.redline;
+        el.rngPower.value = b.powerPs;
+        el.selTireW.value = String(b.tireW);
+        el.selTireA.value = String(b.tireA);
+        el.selRim.value = String(b.rim);
+
+        sim.running = false;
+        sim.t = 0;
+        sim.speedKmh = 0;
+        sim.gear = 1;
+        sim.rpm = 1600;
+        sim.t100 = null;
+        sim.t200 = null;
+        sim.trail = [];
+        el.btnLaunch.textContent = "全油门弹射模拟";
+
+        document.querySelectorAll(".preset-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.bike === key);
+        });
+        refreshUI();
+      }
+
+      // Event bindings
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => loadBike(btn.dataset.bike));
+      });
+
+      el.tabChart.addEventListener("click", () => {
+        state.view = "chart";
+        el.tabChart.classList.add("active");
+        el.tabDyno.classList.remove("active");
+      });
+      el.tabDyno.addEventListener("click", () => {
+        state.view = "dyno";
+        el.tabDyno.classList.add("active");
+        el.tabChart.classList.remove("active");
+      });
+      el.btnCompare.addEventListener("click", () => {
+        state.showCompare = !state.showCompare;
+        el.btnCompare.classList.toggle("active", state.showCompare);
+      });
+      el.btnUnit.addEventListener("click", () => {
+        state.useMph = !state.useMph;
+        el.btnUnit.textContent = state.useMph ? "单位: mph" : "单位: km/h";
+        refreshUI();
+      });
+      el.btnLaunch.addEventListener("click", startLaunch);
+      el.btnResetStock.addEventListener("click", () => loadBike(state.bikeKey));
+
+      el.rngFront.addEventListener("input", (e) => { state.front = Number(e.target.value); refreshUI(); });
+      el.rngRear.addEventListener("input", (e) => { state.rear = Number(e.target.value); refreshUI(); });
+      el.rngRedline.addEventListener("input", (e) => { state.redline = Number(e.target.value); refreshUI(); });
+      el.rngPower.addEventListener("input", (e) => { state.powerPs = Number(e.target.value); refreshUI(); });
+      el.selTireW.addEventListener("change", (e) => { state.tireW = Number(e.target.value); refreshUI(); });
+      el.selTireA.addEventListener("change", (e) => { state.tireA = Number(e.target.value); refreshUI(); });
+      el.selRim.addEventListener("change", (e) => { state.rim = Number(e.target.value); refreshUI(); });
+
+      canvas.addEventListener("mousemove", (evt) => {
+        const rect = canvas.getBoundingClientRect();
+        state.hoverX = ((evt.clientX - rect.left) / rect.width) * W;
+        state.hoverY = ((evt.clientY - rect.top) / rect.height) * H;
+      });
+      canvas.addEventListener("mouseleave", () => {
+        state.hoverX = null;
+        state.hoverY = null;
+        el.hoverReadout.firstElementChild.textContent =
+          "在图表上移动鼠标可查看任意车速下的各挡转速、换挡落差与动力甜区位置";
+      });
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        stepSim(dt);
+
+        ctx.clearRect(0, 0, W, H);
+        if (state.view === "chart") drawSawtoothChart();
+        else drawTftDyno();
+
+        requestAnimationFrame(loop);
+      }
+
+      resizeCanvas();
+      loadBike("sai600");
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
